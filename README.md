@@ -8,7 +8,7 @@ Built with vanilla **HTML5**, **CSS3**, and **JavaScript**, backed by **Supabase
 
 ## Key Features
 
-- 📱 **Mobile-First UX**: Optimized for mobile screens with a fixed bottom tab bar, touch-friendly inputs (min 44px), and native safe-area support (`env(safe-area-inset-bottom)`).
+- 📱 **Mobile-First UX & PWA**: Optimized for mobile screens with a fixed bottom tab bar, touch-friendly inputs (min 44px), native safe-area support (`env(safe-area-inset-bottom)`), and a Web App Manifest (`manifest.json`) with maskable icons for full-bleed home screen installation.
 - 🚴 **Tab 1: Record Workout**:
   - Exercise Type dropdown (defaults to `stationary_bicycle`).
   - Inputs for Distance (km), Duration (minutes), and Calories Burned.
@@ -31,7 +31,7 @@ Built with vanilla **HTML5**, **CSS3**, and **JavaScript**, backed by **Supabase
   - As soon as your phone reconnects to Wi-Fi/cellular, the app automatically syncs all queued records to Supabase.
 - ⚙️ **Zero Build Step & Client Config**:
   - Run directly in any browser.
-  - Credentials can be configured in `public/js/app.js` or directly entered in the in-app Settings (⚙️) modal.
+  - Credentials can be configured in `public/js/app.js` or directly entered in the in-app Settings (⚙️) modal, with live Supabase connection and paused-project status detection.
 
 ---
 
@@ -59,10 +59,10 @@ You have two simple ways to connect the app to your Supabase project:
 4. Tap **Save & Connect**. The credentials will be saved in your browser’s `localStorage`.
 
 #### Option B: In Code (`public/js/app.js`)
-Edit lines 10-11 in [`public/js/app.js`](./public/js/app.js):
+Edit lines 11–12 in [`public/js/app.js`](./public/js/app.js):
 ```javascript
-const DEFAULT_SUPABASE_URL = 'https://YOUR_PROJECT_REF.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsIn...';
+const DEFAULT_SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
+const DEFAULT_SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
 ```
 
 ---
@@ -85,22 +85,47 @@ Open `http://localhost:3000` (or `http://localhost:8000`) in your browser or mob
 
 ---
 
+## Project Structure
+
+```text
+.
+├── index.html                  # Main single-page application shell & tabs
+├── manifest.json               # PWA manifest for mobile home-screen install
+├── supabase_schema.sql         # PostgreSQL tables, indexes, and RLS policies
+├── CNAME                       # Custom domain for GitHub Pages
+├── .nojekyll                   # Bypass Jekyll processing on GitHub Pages
+├── public/
+│   ├── js/
+│   │   ├── app.js              # Workout tracker, stats, settings & offline sync
+│   │   └── sleep.js            # Circadian Sleep Coaching & Shift-and-Expand engine
+│   ├── styles/
+│   │   ├── site.css            # Core dark-theme mobile-first styles
+│   │   └── sleep.css           # Circadian Sleep Coaching UI & modal styles
+│   ├── favicon.png
+│   ├── logo.png
+│   ├── icon-192.png
+│   └── icon-512.png
+└── test/
+    └── circadian-sleep.test.js # Node test suite for the Shift-and-Expand algorithm
+```
+
+---
+
 ## Deploying to GitHub Pages with a Custom Domain
 
-1. Push this repository to GitHub:
+1. Push your changes to GitHub:
    ```bash
    git add .
-   git commit -m "Add Circadian Sleep Coaching module and Shift-and-Expand algorithm"
-   git push origin feature/circadian-sleep-coaching
+   git commit -m "Update VeloLog"
+   git push origin main
    ```
 2. Go to your repository on GitHub:
    - Navigate to **Settings** -> **Pages**.
    - Under **Build and deployment** -> **Source**, select `Deploy from a branch`.
    - Select `main` branch and `/ (root)` folder, then click **Save**.
-3. To configure your custom domain:
-   - Under **Custom domain**, enter your domain name (e.g. `bike.example.com` or `yourdomain.com`).
-   - Add the corresponding `CNAME` or `A` DNS records at your domain registrar pointing to GitHub Pages.
-   - Check **Enforce HTTPS**.
+3. Custom domain & static serving:
+   - `.nojekyll` is included at the root so GitHub Pages serves static files directly without Jekyll processing.
+   - `CNAME` is configured for `velolog.magrizzly.co.uk`. To use your own domain, update `CNAME` (or **Settings** -> **Pages** -> **Custom domain**), add matching DNS records at your registrar, and check **Enforce HTTPS**.
 
 ---
 
@@ -130,6 +155,7 @@ Open `http://localhost:3000` (or `http://localhost:8000`) in your browser or mob
 | `caffeine_cutoff_time` | `TIME` | Configured caffeine cessation time (default `14:00`) |
 | `consecutive_success_days` | `INTEGER` | Trailing consolidated nights toward next shift (0 to 3) |
 | `total_shifts_applied` | `INTEGER` | Cumulative 15-minute expansions achieved |
+| `created_at` | `TIMESTAMPTZ` | Record creation timestamp |
 | `updated_at` | `TIMESTAMPTZ` | Timestamp of last profile update |
 
 ### Table: `sleep_logs`
@@ -145,16 +171,21 @@ Open `http://localhost:3000` (or `http://localhost:8000`) in your browser or mob
 | `slept_through` | `BOOLEAN` | True if no disruptive awakenings (> 20 min) |
 | `early_awakening` | `BOOLEAN` | True if awoke prematurely prior to anchor time |
 | `night_interruptions` | `INTEGER` | Count of nighttime awakenings |
+| `notes` | `TEXT` | Optional nightly notes |
+| `target_bedtime_snapshot`| `TIME` | Target bedtime active when logged |
+| `anchor_wake_snapshot` | `TIME` | Anchor wake time active when logged |
 | `is_consolidated_success` | `BOOLEAN` | Night met all consolidation criteria |
 | `shift_awarded` | `BOOLEAN` | True if this log triggered a 15-minute shift |
+| `created_at` | `TIMESTAMPTZ` | Record creation timestamp |
 
 ### Table: `circadian_habit_logs`
 
 | Column | Type | Description |
 | :--- | :--- | :--- |
 | `id` | `UUID` | Primary Key |
-| `log_date` | `DATE` | Habit date (YYYY-MM-DD) |
+| `log_date` | `DATE` | Unique habit date (YYYY-MM-DD) |
 | `morning_light_done` | `BOOLEAN` | 15–20m natural daylight within 30m of wake |
 | `caffeine_cutoff_done`| `BOOLEAN` | Caffeine ceased by cut-off time |
 | `light_dimming_done` | `BOOLEAN` | Overhead lights dimmed 90m before target bedtime |
 | `temp_drop_done` | `BOOLEAN` | Warm bath/shower 60–90m before bedtime |
+| `updated_at` | `TIMESTAMPTZ` | Timestamp of last habit update |

@@ -1,58 +1,48 @@
 <!--
-Copilot / AI agent instructions for the magrizzly-web repository.
-Generated: 2025-10-24
+Copilot / AI agent instructions for the VeloLog repository.
+Updated: 2026-12-14
 Purpose: Give immediate, actionable guidance so an AI coding agent can be productive editing this static web project.
 -->
 
-# magrizzly-web — AI agent instructions
+# VeloLog — AI agent instructions
 
 Summary
-- This repository is a minimal static website. The entrypoint is `index.html` at the repo root. Static assets live under `public/` with subfolders `assets/` and `styles/` (currently empty).
+- VeloLog is a mobile-first, zero-build-step Progressive Web App (PWA) for stationary bike workout tracking and Circadian Sleep Coaching.
+- The entrypoint is `index.html` at the repo root, paired with `manifest.json`, `.nojekyll`, and `CNAME` (`velolog.magrizzly.co.uk`) for GitHub Pages hosting.
+- Static assets live under `public/`:
+  - `public/js/app.js`: Workout logging, stats, recent workouts, settings modal, Supabase initialization/status detection, and offline-first `localStorage` sync queue.
+  - `public/js/sleep.js`: Circadian Sleep Coaching module, Shift-and-Expand algorithm, daily cue checklist, clinical protocol modals, and sleep offline sync (also exports pure functions for Node testing).
+  - `public/styles/site.css` and `public/styles/sleep.css`: Dark-theme, mobile-first styles.
+  - `public/*.png`: Favicon, header logo, and PWA icons (`icon-192.png`, `icon-512.png`).
 
 What you can safely change
-- Update `index.html` to add content, sections, or links. Keep the document semantic and minimal. The project currently has no build step, server, or package manifest.
-- Add files under `public/` for images, JS, or CSS. Prefer placing CSS in `public/styles/` and images in `public/assets/`.
+- Update `index.html`, `public/js/*.js`, and `public/styles/*.css` directly. There is no build step, bundler, or `package.json`.
+- If you modify database tables or RLS policies, keep `supabase_schema.sql` and `README.md` in sync.
 
 Project conventions and patterns
-- Single-page static site: No frameworks detected. Keep changes small and self-contained. Avoid introducing a heavy build system unless requested.
-- File placement: `index.html` is the served root. Treat `public/` as the webroot for static files.
-- Minimalist HTML: Follow existing simple structure — head meta tags, a title, and body content. If you add scripts or styles, reference them with relative paths (e.g., `public/styles/site.css` -> use `./public/styles/site.css` in `index.html`).
+- Zero-dependency vanilla HTML5, CSS3, and JavaScript. Avoid introducing a package manager or build system unless requested.
+- Keep relative asset paths (`./public/...`, `./manifest.json`) working from the repo root for GitHub Pages.
+- Preserve offline-first behavior: writes should persist locally in `localStorage` and queue for Supabase sync when offline or paused.
+- Preserve dual browser + CommonJS/Node compatibility in `public/js/sleep.js` so `test/circadian-sleep.test.js` can import and test pure algorithm functions directly.
 
-Developer workflows (discoverable)
-- There is no package.json, build scripts, or tests present. Standard local testing is done by opening `index.html` in a browser or serving the folder with a static server.
-  - Quick local preview suggestions (for humans): `npx serve .` or `npx http-server .` from the repo root. Don't add these as project dependencies without owner's consent.
-  - Explicit PowerShell example to preview locally (human):
-
-    ```powershell
-    # install a tiny static server if you don't have one
-    npx serve .
-    # or
-    npx http-server .
-    ```
-    (Run these from the repo root in PowerShell.)
+Developer workflows & testing
+- Run the automated Circadian Sleep Coaching test suite with Node:
+  ```powershell
+  node test/circadian-sleep.test.js
+  ```
+- Preview locally with any static server from the repo root:
+  ```powershell
+  npx serve .
+  # or
+  python -m http.server 8000
+  ```
 
 Integration points & external dependencies
-- None detected. No back-end, APIs, or third-party SDKs are present in the repository files.
+- **Supabase (PostgreSQL)**: Loaded via `@supabase/supabase-js` CDN in `index.html`. Credentials are configured in-app via the Settings modal (`localStorage`) or via `DEFAULT_SUPABASE_URL` / `DEFAULT_SUPABASE_ANON_KEY` in `public/js/app.js`.
+- Schema is defined in `supabase_schema.sql` (`workouts`, `sleep_profiles`, `circadian_habit_logs`, `sleep_logs`) with anonymous RLS policies.
 
-Guidance for code changes
-- Be explicit in PRs: mention file paths changed and why (e.g., "added hero section in `index.html` and `public/styles/hero.css`").
-- Keep changes backward-compatible: the site is static and likely served as-is; avoid renaming `index.html` or moving the file unless you update the consumer or deployment configuration.
-- When introducing JS/CSS, prefer small, dependency-free snippets. If a third-party library is required, propose adding a package manager and a clear migration plan.
-
-Examples from this repo
-- Entrypoint: `index.html` — modify the <title>, meta, and body content here.
-- Static folders: `public/styles/` (CSS) and `public/assets/` (images) — create these files when adding visual or interactive changes.
-
-- Starter assets: `public/styles/site.css` — a minimal stylesheet was added; use this as an example of placement and simple responsive patterns. Link from `index.html` with `./public/styles/site.css`.
-
-PR checklist (useful for AI-generated PRs)
+PR checklist
 - Short summary of changes and motivation (files changed).
 - Confirm `index.html` remains at repo root and newly-added links use `./public/...`.
-- Avoid adding package managers (package.json) or build tooling without owner's explicit approval.
-- If adding JS or CSS, keep it dependency-free and small. For larger changes, include brief docs in the PR.
-
-If you are unsure
-- Ask the repository owner before adding build tooling or package manifests.
-
-Notes
-- This instruction file was generated by analyzing the repository as of 2025-10-24. If you add server code, build configs, or package manifests later, update this file to reflect the new workflows.
+- Run `node test/circadian-sleep.test.js` and ensure all tests pass when modifying sleep logic.
+- Avoid adding `package.json` or build tooling without the owner's explicit approval.
